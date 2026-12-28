@@ -1,8 +1,8 @@
-"""Original procedural PBR textures. usage: python3 build_textures.py <three/examples/textures> <outdir>"""
+"""Original procedural PBR textures. usage: python3 build_textures.py <outdir>"""
 import sys,numpy as np
 from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter as gf, map_coordinates
-SRC,OUT=sys.argv[1:3];S=1024
+OUT=sys.argv[1];S=1024
 def N(s,seed,sz=(S,S)):
     n=gf(np.random.default_rng(seed).normal(size=sz),s,mode='wrap');return n/n.std()
 def F(seed,b=90):return sum(N(b/2**i,seed+i)*.55**i for i in range(6))/2
@@ -56,11 +56,28 @@ for q,col in((.27,C(26,34,48)),(.24,C(166,134,82)),(.21,C(104,34,28)),(.13,C(26,
     m=(R<q*(1+.14*np.cos(A*8))).astype(float);r=mix(r,np.ones((S,S,3))*col,m)
 fl=((np.sin(xx*60)*np.sin(yy*60)>.72)&(R>.33)&(d>.18)).astype(float);r=mix(r,np.ones((S,S,3))*C(150,112,66),fl)
 r*=(1+N(1,601)*.12+F(602)*.22)[...,None];save('rug',r,N(1.2,603)*.4,2)
-# three.js example floor boards + bricks, graded down
-def grade(src,n,t,sat,h=None,k=3):
-    im=np.asarray(Image.open(f'{SRC}/{src}').convert('RGB').resize((S,S))).astype(float)/255;l=im.mean(2,keepdims=True);c=(l+(im-l)*sat)*t*(1+F(701)[...,None]*.12)
-    hh=np.asarray(Image.open(f'{SRC}/{h}').convert('L').resize((S,S))).astype(float)/255 if h else im.mean(2);save(n,c,hh,k)
-grade('hardwood2_diffuse.jpg','floor',np.array([.62,.55,.48]),.75,'hardwood2_bump.jpg',5);grade('brick_diffuse.jpg','brick',np.array([.62,.58,.54]),.5,'brick_bump.jpg',4)
+# floorboards: six boards across, staggered joints, own grain, gaps, nails and wear
+B_=6;R_=np.random.default_rng(41);bi=(xx*B_).astype(int);fx0=xx*B_%1;off=R_.uniform(0,1,B_)[bi];vv=(yy+off)*1.0;seg=np.floor(vv*2).astype(int)%2;vy=vv*2%1
+bid=bi*2+seg;tone=R_.uniform(.74,1.12,B_*2)[bid];hue=R_.uniform(-.04,.04,B_*2)[bid];sh=R_.integers(0,S,B_*2)[bid]
+def look(a):return a[((yy*S).astype(int)+sh*3)%S,((xx*S).astype(int)+sh)%S]
+gr=gf(np.random.default_rng(42).normal(size=(S,S)),(46,.8),mode='wrap');gr/=gr.std();g2=gf(np.random.default_rng(43).normal(size=(S,S)),(150,5),mode='wrap');g2/=g2.std()
+ring=look(np.sin(xx*2*np.pi*22+N(70,44)*2.6+N(24,45)*.5));gr=look(gr);g2=look(g2)
+kn=np.zeros((S,S))
+for _ in range(9):
+    cx,cy=R_.uniform(0,1,2);dx=(xx-cx+.5)%1-.5;dy=((yy-cy+.5)%1-.5)*.55;q=np.hypot(dx,dy);kn=np.maximum(kn,np.exp(-(q/.0085)**2)+.45*np.exp(-(q/.022)**2)*(.5+.5*np.sin(q*1500)))
+gap=np.clip((.020-np.minimum(fx0,1-fx0))*110,0,1);end=np.clip((.0035-np.minimum(vy,1-vy))*420,0,1);cut=np.maximum(gap,end)
+nail=np.zeros((S,S))
+for a_ in(.2,.8):nail=np.maximum(nail,np.exp(-(np.hypot((fx0-a_)/B_,(np.minimum(vy,1-vy)-.022)/2)/.0030)**4))
+wear=np.clip(F(46,130)*.6+.2,0,1);c=np.ones((S,S,3))*C(98,70,47)*(tone*(1+gr*.13+ring*.10+g2*.10+F(47)*.10))[...,None];c[...,0]*=1+hue;c[...,2]*=1-hue
+c=mix(c,np.ones((S,S,3))*C(128,108,84)*(1+gr*.1)[...,None],wear*.42);c=mix(c,np.ones((S,S,3))*C(36,22,14),np.clip(kn,0,1)*.8);c=mix(c,np.ones((S,S,3))*C(14,10,8),np.maximum(cut*.93,nail*.8))
+save('floor',c,gr*.10+ring*.06-kn*.25-cut*1.5-nail*.7+tone*.5,2.6)
+# bricks: running bond, 4 x 12, each with its own colour, chips and soot
+NX,NY=4,12;ry=(yy*NY).astype(int);ox=(xx*NX+(ry%2)*.5);cxi=np.floor(ox).astype(int)%NX;fx0=ox%1;fy0=yy*NY%1;R_=np.random.default_rng(51)
+wob=N(5,52)*.012+N(16,53)*.012;ex=np.minimum(fx0,1-fx0)*(NY/NX)+wob;ey_=np.minimum(fy0,1-fy0)+wob;d=np.where((ex<.16)&(ey_<.16),.16-np.hypot(.16-ex,.16-ey_),np.minimum(ex,ey_))
+br=np.clip((d-.075)*16,0,1);pal=np.array([C(112,62,48),C(96,50,40),C(124,76,58),C(84,52,46),C(104,72,60),C(72,46,42)]);id_=R_.integers(0,6,(NY,NX))[ry,cxi];tn=R_.uniform(.8,1.12,(NY,NX))[ry,cxi]
+f=F(54);c=pal[id_]*(tn*(1+f*.12+N(2,55)*.09+N(.8,56)*.06))[...,None];chip=np.clip(N(6,57)-1.7,0,1);c=mix(c,c*.6+.07,chip)
+mo=np.ones((S,S,3))*C(108,102,92)*(1+N(1.2,58)*.11+f*.12)[...,None];c=mix(mo,c,br);so=np.clip(F(59,120)*.6-.1,0,1);c=mix(c,c*.42,so*.8);ef=np.clip(F(60,60)-.95,0,1);c=mix(c,np.ones((S,S,3))*C(168,164,152),ef*.5)
+l=c.mean(2,keepdims=True);c=(l+(c-l)*.62)*np.array([.72,.70,.67]);save('brick',c,np.clip((d-.05)*9,0,1)*1.5+N(2,55)*.10+tn*.5-chip*.9+f*.1,2.6)
 # grandmotherly quilt
 qx=(xx*6).astype(int);qy=(yy*6).astype(int);pal=np.array([C(108,92,78),C(92,44,40),C(62,72,80),C(126,112,86),C(74,62,58)]);id_=np.random.default_rng(3).integers(0,5,(6,6))[qy,qx]
 fx_=xx*6%1;fy_=yy*6%1;tri=(fx_>fy_);c=pal[id_]*np.where(tri,1,.72)[...,None];e=np.minimum(np.minimum(fx_,1-fx_),np.minimum(fy_,1-fy_));st=np.clip((.03-e)*50,0,1);c*=(1-st*.5)[...,None]*(1+N(1,801)*.07+F(802)*.16)[...,None];save('quilt',c,gf(np.minimum(e*8,1),3)*2+N(14,803)*.25,2.2)
