@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The House of Edith Crane</title>
+<meta name="claude:search" content="The House of Edith Crane is a first-person 3D survival horror game played in the browser, in the style of escape-the-house games such as Granny. The player wakes in a locked three-storey house and must sneak, hide, solve puzzles and get through the front door while a realistic old woman with a lantern hunts by sound and sight. Dark lamplit rooms, keyboard and mouse or touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="slit"></div>
+<div id="hud" hidden>
+  <p id="alert" role="status"></p>
+  <div id="dot"><i id="ring"></i></div>
+  <p id="prompt"></p>
+  <p id="sub" aria-live="polite"></p>
+  <ul id="inv" aria-label="Carrying"></ul>
+  <div id="stamW"><i id="stam"></i></div>
+  <button id="bPause" aria-label="Pause">Pause</button>
+  <div id="pad"><button id="bThrow" hidden>Throw</button><button id="bLight" hidden>Torch</button><button id="bCrouch" aria-pressed="false">Crouch</button><button id="bUse">Use</button></div>
+  <div id="joy" hidden><i id="nub"></i></div>
+</div>
+<div id="card"><b id="cardA"></b><span id="cardB"></span></div>
+<main id="title" class="panel" hidden>
+  <div class="col">
+    <h1>The House of Edith Crane</h1>
+    <p class="lead">You came in out of the rain. She made you tea. Now the doors are locked, and she is walking the halls with a lantern, humming.</p>
+    <div class="menu">
+      <button data-diff="normal">Frightening<small>Five nights. The way it is meant to be played</small></button>
+      <button data-diff="easy">Gentle<small>Five nights. She is slower and half deaf</small></button>
+      <button data-diff="hard">Cruel<small>Three nights. She hears a drawer from two rooms away</small></button>
+    </div>
+    <dl class="keys mouse"><div><dt>W A S D</dt><dd>Walk</dd></div><div><dt>Shift</dt><dd>Run, loudly</dd></div><div><dt>C</dt><dd>Crouch</dd></div><div><dt>E</dt><dd>Use, hold to work</dd></div><div><dt>F</dt><dd>Torch</dd></div><div><dt>G</dt><dd>Throw a bottle</dd></div><div><dt>Esc</dt><dd>Pause</dd></div></dl>
+    <p class="keys finger">Left thumb walks, and runs if you push past the ring. Right thumb looks.</p>
+    <p class="foot">Wear headphones. Flashing lights, loud screams and jump scares. <span id="best"></span></p>
+  </div>
+</main>
+<section id="pause" class="panel mid" hidden><div class="sheet">
+  <h2>Paused</h2><ul id="goals"></ul><p id="nn" class="dim"></p>
+  <label>Look speed<input id="sSens" type="range" min=".3" max="2.5" step=".05"></label>
+  <label>Volume<input id="sVol" type="range" min="0" max="1" step=".02"></label>
+  <label>Brightness<input id="sBright" type="range" min=".6" max="2.2" step=".05"></label>
+  <label>Graphics<select id="sQ"><option value="low">Low, fastest</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+  <div class="row"><button id="resume" autofocus>Keep going</button><button id="quit" class="quiet">Give up</button></div>
+</div></section>
+<section id="note" class="panel mid" hidden><div class="paper"><h2 id="noteA"></h2><p id="noteB"></p><button id="noteX" autofocus>Put it down</button></div></section>
+<section id="clock" class="panel mid" hidden><div class="sheet"><canvas id="clockC" role="img" aria-label="The face of the stopped clock"></canvas><p class="dim">It is not ticking.</p><button id="clockX" autofocus>Step back</button></div></section>
+<section id="safe" class="panel mid" hidden><div class="sheet"><h2>The safe</h2><div id="dials"></div><p id="safeMsg" class="dim" role="status"></p><div class="row"><button id="safeTry" autofocus>Turn the handle</button><button id="safeX" class="quiet">Leave it</button></div></div></section>
+<section id="end" class="panel mid" hidden><div class="sheet"><h2 id="endA"></h2><p id="endB"></p><div class="row"><button id="again" autofocus>Go back in</button><button id="home" class="quiet">Title</button></div></div></section>
+<div id="load"><h1>The House of Edith Crane</h1><p id="loadT">Opening the gate</p><div><i id="loadB"></i></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
