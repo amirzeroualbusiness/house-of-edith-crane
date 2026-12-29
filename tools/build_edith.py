@@ -117,7 +117,8 @@ def shown(ix):
     return a>.5 or p[1]>jp(B['neck01']['head'])[1]-.075 or p[1]<jp(B['upperleg01.L']['head'])[1]-.3
 # her cheeks are so hollow that the mouth lining would poke through them: narrow it, leaving the rim at the lips alone
 _in=lambda t:.750<VT[t][0]<.935 and .003<VT[t][1]<.145
-lin={q[0]-1 for f in G['body'] if all(_in(q[1]-1) for q in f) for q in f};out_={q[0]-1 for f in G['body'] if not all(_in(q[1]-1) for q in f) for q in f}
+_hd=lambda f:VM[f[0][0]-1,1]>jp(B['neck02']['head'])[1]  # the left fingertips share this corner of the sheet
+lin={q[0]-1 for f in G['body'] if _hd(f) and all(_in(q[1]-1) for q in f) for q in f};out_={q[0]-1 for f in G['body'] if not(_hd(f) and all(_in(q[1]-1) for q in f)) for q in f}
 ring=lin&out_;dep={i:0 for i in ring};fr=set(ring);adj={}
 for f in G['body']:
     for q in f:adj.setdefault(q[0]-1,set()).update(r[0]-1 for r in f)
@@ -369,7 +370,7 @@ for b in bones:
 o=o*(1-tip[...,None]*.78)+np.array([.10,.07,.06])*tip[...,None]*.78
 hl=ss(.060,.100,y+.35*np.clip(nose[2]-.02-P[...,2],0,.09)+f2*.009)*ss(-.10,-.07,y);strand=np.clip(.55+.5*n3(P*[1,.35,1],520,60),0,1);o=o*(1-hl[...,None]*.72)+np.array([.30,.28,.27])*(strand*hl)[...,None]*.72
 u_=np.arange(H)/H;U_,V_=np.meshgrid(u_,u_)
-for a,b,c,d in((.0,.355,.160,.462),(.750,.855,.935,.997)):m=(U_>a)&(U_<c)&(V_>b)&(V_<d);o[m]=np.array([.40,.13,.13])*(1+f2[m][...,None]*.12)                       # mouth and eye-socket linings
+for a,b,c,d in((.0,.355,.160,.462),(.750,.855,.935,.997)):m=(U_>a)&(U_<c)&(V_>b)&(V_<d)&(y>-.2);o[m]=np.array([.40,.13,.13])*(1+f2[m][...,None]*.12)                       # mouth and eye-socket linings
 Image.fromarray((np.clip(o,0,1)*255).astype('u1')).save(f'{OUT}/skin.jpg',quality=88)
 hgt=-(crease*.50+fold*.55+crepe*.17+pore*.16)+f2*.02+vn*.10*np.clip(hand*1.5,0,1)+sp*.04;hgt=gaussian_filter(hgt,.9)
 gx=np.gradient(hgt,axis=1);gy=np.gradient(hgt,axis=0);k=4.2
